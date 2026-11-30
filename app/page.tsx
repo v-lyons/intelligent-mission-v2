@@ -106,10 +106,8 @@ export default function Home() {
                     accept={tab === 'image' ? 'image/*' : tab === 'video' ? 'video/*' : 'audio/*'}
                     capture={tab === 'image' || tab === 'video' ? 'environment' : undefined}
                     className="hidden"
-                    onChange={(e) => setFile(e.target.files?. || null)}
-                  />
-                </label>
-              )}
+                                        onChange={(e) => setFile(e.target.files?.[0] || null)}
+
               <button onClick={analyze} disabled={loading} className="w-full py-2.5 bg-cyan-600 hover:bg-cyan-500 rounded-lg font-medium text-sm flex items-center justify-center gap-2">
                 {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</> : `Analyze ${tab}`}
               </button>
