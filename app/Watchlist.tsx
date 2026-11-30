@@ -1,39 +1,45 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Cloud, History } from 'lucide-react';
 
-export default function Watchlist() {
-  const [people, setPeople] = useState([
-    { id: 'P-104', name: 'Viktor Krum', group: 'Watchlist Alpha', status: 'Voice + 4 Faces' },
-    { id: 'P-109', name: 'Elena Rostova', group: 'Watchlist Alpha', status: '3 Faces Enrolled' },
-  ]);
+export default function Watchlist({ people, logs, onSave }: { people: any[]; logs: any[]; onSave: (p: any[], l?: any[]) => void }) {
   const [name, setName] = useState('');
 
   const add = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    setPeople([...people, { id: `P-${Math.floor(100 + Math.random() * 900)}`, name, group: 'Watchlist Alpha', status: '1 Face Enrolled' }]);
+    onSave([...people, { id: `P-${Math.floor(100 + Math.random() * 900)}`, name, group: 'Watchlist Alpha', status: 'Active Target' }]);
     setName('');
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-base font-semibold uppercase text-cyan-400">Known Individuals</h2>
-        <form onSubmit={add} className="flex gap-2">
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full Name..." className="rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-sm" />
-          <button type="submit" className="bg-cyan-600 px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1"><Plus className="w-4 h-4" /> Add</button>
-        </form>
-      </div>
-      <div className="divide-y divide-slate-800">
-        {people.map((p) => (
-          <div key={p.id} className="py-3 flex items-center justify-between">
-            <div>
-              <div className="font-semibold">{p.name} <span className="text-xs font-mono text-cyan-400 ml-2">{p.id}</span></div>
-              <div className="text-xs text-slate-400">{p.group} • {p.status}</div>
+    <div className="space-y-6">
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm font-bold uppercase text-cyan-400 flex items-center gap-1.5"><Cloud className="w-4 h-4" /> Cloud Watchlist ({people.length})</span>
+          <form onSubmit={add} className="flex gap-2">
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Target Name..." className="rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-sm" />
+            <button type="submit" className="bg-cyan-600 px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1"><Plus className="w-4 h-4" /> Add</button>
+          </form>
+        </div>
+        <div className="divide-y divide-slate-800">
+          {people.map((p) => (
+            <div key={p.id} className="py-2.5 flex items-center justify-between text-sm">
+              <div><b>{p.name}</b> <span className="text-xs font-mono text-cyan-400 ml-1">{p.id}</span></div>
+              <button onClick={() => onSave(people.filter((x) => x.id !== p.id))} className="text-slate-500 hover:text-rose-400 p-1.5"><Trash2 className="w-4 h-4" /></button>
             </div>
-            <button onClick={() => setPeople(people.filter((x) => x.id !== p.id))} className="text-slate-500 hover:text-rose-400 p-2"><Trash2 className="w-4 h-4" /></button>
+          ))}
+        </div>
+      </div>
+
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+        <div className="text-sm font-bold uppercase text-cyan-400 flex items-center gap-1.5"><History className="w-4 h-4" /> Mission Log ({logs.length})</div>
+        {!logs.length ? <p className="text-xs text-slate-500">No scans recorded yet.</p> : logs.map((l, i) => (
+          <div key={i} className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs space-y-1">
+            <div className="flex justify-between text-slate-400"><span>{l.mode.toUpperCase()} • {l.time}</span><span>{l.gps}</span></div>
+            <div className="font-semibold text-white">{l.summary}</div>
+            <div className="text-slate-300">{l.details}</div>
           </div>
         ))}
       </div>
