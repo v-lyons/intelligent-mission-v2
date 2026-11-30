@@ -37,7 +37,7 @@ ${mode === 'text' ? `Text: ${text}` : ''}`;
       }
     );
     const data = await r.json();
-    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+    const raw = data.candidates?.at(0)?.content?.parts?.at(0)?.text || '{}';
     return NextResponse.json(JSON.parse(raw));
   } catch (e: any) {
     return NextResponse.json({ summary: 'Analysis Error', details: e.message }, { status: 500 });
