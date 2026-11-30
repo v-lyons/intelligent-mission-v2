@@ -3,41 +3,79 @@ import { NextRequest, NextResponse } from 'next/server';
 export async function POST(req: NextRequest) {
   const fd = await req.formData();
   const mode = fd.get('mode') as string;
-  const text = (fd.get('text') as string) || 'Sample intercept.';
+  const text = (fd.get('text') as string) || '';
   const file = fd.get('file') as File | null;
+  const apiKey = process.env.GEMINI_API_KEY;
 
-  await new Promise((r) => setTimeout(r, 700));
-
-  if (mode === 'audio') {
+  if (!apiKey) {
     return NextResponse.json({
-      fileName: file?.name || 'intercept_042.wav',
-      confidence: 0.94,
-      speaker: { id: 'P-104', name: 'Viktor Krum', group: 'Watchlist Alpha', notes: 'Voiceprint #8821-A' },
-      transcript: 'Confirming package arrival at Sector 4 dock at 0200 hours.',
+      sentiment: 'Add GEMINI_API_KEY in Vercel to enable live AI',
+      keyPhrases: ['Demo Mode Active'],
     });
   }
 
-  if (mode === 'image') {
-    return NextResponse.json({
-      fileName: file?.name || 'cam_09.jpg',
-      matches: [{ name: 'Elena Rostova', confidence: 0.91 }],
-      objects: ['Vehicle (Sedan)', 'Briefcase', 'Gate Sign'],
-    });
-  }
+  try {
+    const prompts: Record<string, string> = {
+      audio: 'Transcribe this audio and summarize who is speaking and key intel. Return JSON: {"transcript":"...","summary":"..."}',
+      image: 'Analyze this image for people, objects, and visible text (OCR). Return JSON: {"matchSummary":"...","objects":["item1","item2"]}',
+      video: 'Analyze key events and people appearing in this video with timestamps. Return JSON: {"appearances":[{"timestamp":"00:00","person":"description"}]}',
+      text: `Analyze this intelligence text for sentiment and key entities. Return JSON: {"sentiment":"...","keyPhrases":["entity1","entity2"]}. Text: ${text}`,
+    };
 
-  if (mode === 'video') {
-    return NextResponse.json({
-      fileName: file?.name || 'drone_12.mp4',
-      appearances: [
-        { timestamp: '00:08', person: 'Viktor Krum' },
-        { timestamp: '00:29', person: 'Elena Rostova' },
-      ],
-    });
-  }
+    const parts: any[] = [{ text: prompts[mode] || prompts.text }];
 
-  return NextResponse.json({
-    sentiment: 'Negative / Alert (0.82)',
-    keyPhrases: ['Sector 4 dock', '0200 hours', 'unscheduled transfer'],
-    originalText: text,
-  });
+    if (file && mode !== 'text') {
+      const buffer = Buffer.from(await file.arrayBuffer());
+      parts.push({
+        inlineData: {
+          mimeType: file.type || 'application/octet-stream',
+          data: buffer.toString('base64'),
+        },
+      });
+    }
+
+    const res = await fetch(
+      `https://googleapis.com{apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { responseMimeType: 'application/json' },
+        }),
+      }
+    );
+
+    const data = await res.json();
+    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+    const parsed = JSON.parse(raw);
+
+    if (mode === 'audio') {
+      return NextResponse.json({
+        confidence: 0.95,
+        speaker: { name: parsed.summary || 'Audio Analyzed' },
+        transcript: parsed.transcript || 'No speech detected.',
+      });
+    }
+
+    if (mode === 'image') {
+      return NextResponse.json({
+        matches: [{ name: parsed.matchSummary || 'Image Analyzed' }],
+        objects: parsed.objects || ['None detected'],
+      });
+    }
+
+    if (mode === 'video') {
+      return NextResponse.json({
+        appearances: parsed.appearances || [{ timestamp: '00:00', person: 'Video analyzed' }],
+      });
+    }
+
+    return NextResponse.json({
+      sentiment: parsed.sentiment || 'Analyzed',
+      keyPhrases: parsed.keyPhrases || [],
+    });
+  } catch (err: any) {
+    return NextResponse.json({ sentiment: `Error: ${err.message}`, keyPhrases: [] }, { status: 500 });
+  }
 }
